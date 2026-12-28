@@ -10,6 +10,13 @@ upload ──> read text ──> chunk ──> embed ──> vector index
                                                    search ──┴──> answer + page
 ```
 
+## Demo
+
+`demo/app.py` is a Gradio app: upload a document, get a summary, ask questions,
+and see the retrieved passages behind each answer. It deploys to a Hugging Face
+Space, where the real embedding and SQuAD 2.0 models load rather than the
+offline fallbacks.
+
 ## Endpoints
 
 | Route | What it does |
