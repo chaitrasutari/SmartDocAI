@@ -14,8 +14,10 @@ upload ──> read text ──> chunk ──> embed ──> vector index
 
 ![A two-page agreement indexed, two questions answered with their page numbers, and a third declined](demo/demo.gif)
 
-*Recorded locally, so it runs the offline fallbacks; the Space loads the real
-embedding and SQuAD 2.0 models and the header says which is live.*
+*Recorded against the real models: `all-MiniLM-L6-v2` embeddings and BERT
+fine-tuned on SQuAD 2.0. Answers come back as exact spans with the page they
+came from, and the last question is declined because the document does not
+cover it.*
 
 `demo/app.py` is a Gradio app: upload a document, get a summary, ask questions,
 and see the retrieved passages behind each answer. It deploys to a Hugging Face
