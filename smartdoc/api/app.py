@@ -16,7 +16,9 @@ state: dict = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    state["pipeline"] = Pipeline()
+    # Build one only if nothing was injected, so a caller or a test can supply
+    # its own pipeline without the startup hook replacing it.
+    state.setdefault("pipeline", Pipeline())
     log.info("Backends: %s", state["pipeline"].backends())
     yield
     state.clear()

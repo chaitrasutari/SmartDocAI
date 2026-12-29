@@ -34,25 +34,76 @@ class Reader(Protocol):
 
 
 class SpanReader:
-    """Extractive BERT fine-tuned on SQuAD 2.0, which can abstain."""
+    """Extractive BERT fine-tuned on SQuAD 2.0, which can abstain.
 
-    def __init__(self, model_name: str = DEFAULT_QA_MODEL):
-        from transformers import pipeline
+    The model is called directly rather than through a pipeline, because
+    transformers v5 removed the question-answering pipeline. Doing it by hand
+    also makes the abstention explicit: SQuAD 2.0 models score "no answer" at
+    the [CLS] token, and a span only wins if it beats that.
+    """
+
+    def __init__(self, model_name: str = DEFAULT_QA_MODEL, max_answer_tokens: int = 40,
+                 null_margin: float = 0.0):
+        import torch
+        from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 
         self.name = f"span:{model_name}"
-        self._pipeline = pipeline("question-answering", model=model_name)
+        self._torch = torch
+        self._tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self._model = AutoModelForQuestionAnswering.from_pretrained(model_name)
+        self._model.eval()
+        self.max_answer_tokens = max_answer_tokens
+        # Raise this to make the model abstain more readily.
+        self.null_margin = null_margin
+
+    def _best_span(self, question: str, context: str):
+        """Return (text, score) for the best span, or None to abstain."""
+        torch = self._torch
+        encoded = self._tokenizer(question, context, return_tensors="pt",
+                                  truncation="only_second", max_length=384,
+                                  return_offsets_mapping=True)
+        offsets = encoded.pop("offset_mapping")[0]
+        sequence_ids = encoded.sequence_ids(0)
+        with torch.no_grad():
+            output = self._model(**encoded)
+        start_logits = output.start_logits[0]
+        end_logits = output.end_logits[0]
+
+        # Only tokens belonging to the context can be answers.
+        context_positions = [i for i, s in enumerate(sequence_ids) if s == 1]
+        if not context_positions:
+            return None
+        null_score = float(start_logits[0] + end_logits[0])
+
+        best, best_score = None, float("-inf")
+        for start in context_positions:
+            for end in range(start, min(start + self.max_answer_tokens,
+                                        context_positions[-1] + 1)):
+                score = float(start_logits[start] + end_logits[end])
+                if score > best_score:
+                    best, best_score = (start, end), score
+        if best is None or best_score <= null_score + self.null_margin:
+            return None  # the model prefers "no answer here"
+
+        start_char = int(offsets[best[0]][0])
+        end_char = int(offsets[best[1]][1])
+        text = context[start_char:end_char].strip()
+        if not text:
+            return None
+        # A readable confidence: how much the span beats the null option.
+        probability = 1 / (1 + pow(2.718281828, -(best_score - null_score)))
+        return text, probability
 
     def answer(self, question: str, hits: List[Hit]) -> Answer | None:
         best = None
         for hit in hits:
-            result = self._pipeline(question=question, context=hit.text,
-                                    handle_impossible_answer=True)
-            text = (result.get("answer") or "").strip()
-            if not text:  # SQuAD 2.0 says "no answer here"
+            found = self._best_span(question, hit.text)
+            if found is None:
                 continue
-            if best is None or result["score"] > best.score:
-                best = Answer(text, round(float(result["score"]), 4), hit.page,
-                              hit.chunk_id, hit.text, self.name)
+            text, score = found
+            if best is None or score > best.score:
+                best = Answer(text, round(float(score), 4), hit.page, hit.chunk_id,
+                              hit.text, self.name)
         return best
 
 

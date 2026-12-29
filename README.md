@@ -10,6 +10,26 @@ upload ──> read text ──> chunk ──> embed ──> vector index
                                                    search ──┴──> answer + page
 ```
 
+## Demo
+
+![A two-page agreement indexed, two questions answered with their page numbers, and a third declined](demo/demo.gif)
+
+*Recorded against the real models: `all-MiniLM-L6-v2` embeddings and BERT
+fine-tuned on SQuAD 2.0. Answers come back as exact spans with the page they
+came from, and the last question is declined because the document does not
+cover it.*
+
+**Before and after.** `demo/before-after.mp4` runs the same document and the
+same three questions through both sets of backends side by side: hashing
+vectors with word-overlap answering on the left, `all-MiniLM-L6-v2` with BERT
+on the right. The fallback returns whole sentences; the real reader returns the
+span, and both decline the question the document cannot answer.
+
+`demo/app.py` is a Gradio app: upload a document, get a summary, ask questions,
+and see the retrieved passages behind each answer. It deploys to a Hugging Face
+Space, where the real embedding and SQuAD 2.0 models load rather than the
+offline fallbacks.
+
 ## Endpoints
 
 | Route | What it does |

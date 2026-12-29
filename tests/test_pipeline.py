@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from smartdoc.api.app import app, state
-from smartdoc.index import HashingEmbedder, NumpyStore, chunk_pages, split_text
+from smartdoc.index import Hit, HashingEmbedder, NumpyStore, chunk_pages, split_text
 from smartdoc.ocr import Page, extract_text
 from smartdoc.pipeline import Pipeline, document_id
 from smartdoc.qa import SentenceReader, summarize
@@ -261,3 +261,27 @@ def test_ask_with_nothing_indexed_says_so(client):
 
 def test_unknown_document_is_a_404(client):
     assert client.get("/documents/nope").status_code == 404
+
+
+# ---------- the real reader, when the weights are available ----------
+
+def test_span_reader_extracts_and_abstains():
+    """Skipped unless transformers and the SQuAD 2.0 weights are present.
+
+    transformers v5 removed the question-answering pipeline, so SpanReader
+    calls the model directly; this guards that path against both versions.
+    """
+    pytest.importorskip("transformers")
+    pytest.importorskip("torch")
+    from smartdoc.qa import SpanReader
+
+    try:
+        reader = SpanReader()
+    except Exception as exc:                       # no weights, no network
+        pytest.skip(f"QA weights unavailable: {exc}")
+
+    hits = [Hit("c1", "d", 1, "The monthly retainer is 14,500 dollars, invoiced "
+                "on the first business day of each month.", 0.9)]
+    answer = reader.answer("What is the monthly retainer?", hits)
+    assert answer is not None and "14,500" in answer.answer and answer.page == 1
+    assert reader.answer("Who won the 1998 World Cup?", hits) is None
