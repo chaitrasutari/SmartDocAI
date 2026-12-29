@@ -25,10 +25,15 @@ vectors with word-overlap answering on the left, `all-MiniLM-L6-v2` with BERT
 on the right. The fallback returns whole sentences; the real reader returns the
 span, and both decline the question the document cannot answer.
 
-`demo/app.py` is a Gradio app: upload a document, get a summary, ask questions,
-and see the retrieved passages behind each answer. It deploys to a Hugging Face
-Space, where the real embedding and SQuAD 2.0 models load rather than the
-offline fallbacks.
+`demo/streamlit_app.py` lets you upload a document, get a summary, ask
+questions, and see the retrieved passages behind each answer. It deploys to
+Streamlit Community Cloud for free.
+
+That host allows about 1 GB of memory, so the demo picks smaller checkpoints
+than this library's defaults: MiniLM for embeddings and `deepset/minilm-uncased-squad2`
+for answering, which still abstains when a document has no answer. Its
+requirements also pin the CPU-only PyTorch wheel, because the default PyPI
+build bundles CUDA and costs about 505 MB on import alone.
 
 ## Endpoints
 

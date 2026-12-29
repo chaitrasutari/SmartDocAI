@@ -1,12 +1,12 @@
-# The Space runs the real backends: these pull the embedding and QA models.
-gradio>=4.44
-fastapi>=0.110
-pydantic>=2.6
+# The CPU-only PyTorch wheel. The default PyPI build bundles CUDA and costs
+# about 505 MB of memory on import alone, which overruns Streamlit Cloud's
+# ~1 GB limit before any model is loaded.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+streamlit>=1.30
 numpy>=1.26
+pandas>=2.0
 pypdf>=4.0
 sentence-transformers>=2.6
 transformers>=4.38
 torch>=2.2
-pytesseract>=0.3.10
-boto3>=1.34
-pymongo>=4.6
