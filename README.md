@@ -12,6 +12,11 @@ upload ──> read text ──> chunk ──> embed ──> vector index
 
 ## Demo
 
+![A two-page agreement indexed, two questions answered with their page numbers, and a third declined](demo/demo.gif)
+
+*Recorded locally, so it runs the offline fallbacks; the Space loads the real
+embedding and SQuAD 2.0 models and the header says which is live.*
+
 `demo/app.py` is a Gradio app: upload a document, get a summary, ask questions,
 and see the retrieved passages behind each answer. It deploys to a Hugging Face
 Space, where the real embedding and SQuAD 2.0 models load rather than the
